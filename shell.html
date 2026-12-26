@@ -10,7 +10,12 @@
 html,body{width:100%;height:100%;margin:0;background:#15132b;color:#ffedc0;overflow:hidden}
 body{display:grid;place-items:center;font:600 16px monospace;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{width:min(100vw,177.777778vh)!important;height:min(56.25vw,100vh)!important;display:block;outline:none;image-rendering:pixelated;touch-action:none;-webkit-tap-highlight-color:transparent}
-#status{position:absolute;text-align:center;padding:20px;line-height:2}
+#status{position:absolute;text-align:center;padding:20px;line-height:1.6;max-width:30em}
+#status strong{display:block;font-size:1.5em;color:#ffcf67}
+#status progress{display:block;margin:16px auto 10px;width:min(70vw,280px);height:12px;accent-color:#51deba}
+#message{font-size:14px}
+#status a{display:inline-block;color:#90f4d6;padding:10px;font-size:14px}
+#status [hidden]{display:none}
 .ready #status{display:none}
 #rotate{display:none}
 @media(orientation:portrait) and (pointer:coarse){
@@ -20,12 +25,102 @@ canvas{width:min(100vw,177.777778vh)!important;height:min(56.25vw,100vh)!importa
 </head>
 <body>
 <canvas id="canvas" tabindex="0" width="512" height="288" aria-label="All-Rounder GB. Enter to start. Move with arrows or tap. Hold Shift to sprint. Press B for the GB map or Escape for the journal."></canvas>
-<div id="status" role="status">All-Rounder GB<br>Opening the valley...</div>
+<div id="status" role="status">
+  <strong>All-Rounder GB</strong>
+  <progress id="meter" aria-label="Loading game"></progress>
+  <div id="message">Starting the game…</div>
+  <noscript>Enable JavaScript to play.</noscript>
+  <a id="retry" href="" hidden>Try again</a>
+#if !SINGLE_FILE
+  <a id="backup" href="play.html" hidden>Launch single-file version</a>
+#endif
+</div>
 <div id="rotate">Turn your phone sideways for a larger view.</div>
 <script>
 const canvas=document.getElementById("canvas");
-const statusBox=document.getElementById("status");
-var Module={canvas,onAbort:()=>{document.body.classList.remove("ready");statusBox.textContent="Unable to start. Check WebGL 2 and reload the game."}};
+var Module={canvas};
+(()=>{
+  const message=document.getElementById("message"), meter=document.getElementById("meter");
+  const retry=document.getElementById("retry");
+  let timer, finished=false;
+  function stop(text){
+    if(finished)return;
+    finished=true;
+    clearTimeout(timer);
+    meter.hidden=true;
+    message.textContent=text;
+    retry.hidden=false;
+  }
+  Module.firstFrame=()=>{
+    clearTimeout(timer);
+    finished=true;
+    document.body.classList.add("ready");
+  };
+  Module.graphicsError=()=>stop("WebGL 2 is unavailable. Check browser graphics acceleration or try another browser.");
+  canvas.addEventListener("webglcontextcreationerror",Module.graphicsError);
+  if(!window.WebAssembly)stop("This browser needs WebAssembly enabled to play.");
+  function failure(){
+    stop("Could not start the game. Reload or try a browser with WebGL 2 and WebAssembly.");
+  }
+  Module.onAbort=failure;
+  window.addEventListener("unhandledrejection",failure);
+#if SINGLE_FILE
+  window.addEventListener("error",failure);
+  timer=setTimeout(failure,30000);
+#else
+  // The backup has the same origin and save slot, with no external JS or Wasm requests.
+  const backup=document.getElementById("backup");
+  function recover(){
+    if(finished)return;
+    stop("Download interrupted. Opening the single-file version…");
+    backup.hidden=false;
+    location.replace(backup.href);
+  }
+  function watch(){
+    clearTimeout(timer);
+    timer=setTimeout(recover,20000);
+  }
+  window.addEventListener("error",e=>{
+    if(e.target?.tagName==="SCRIPT")recover();
+    else if(e.message)failure();
+  },true);
+  setTimeout(()=>{if(!finished)backup.hidden=false},5000);
+  watch();
+  Module.instantiateWasm=(imports,accept)=>{
+    if(finished)return {};
+    const total=Number("GB_WASM_SIZE");
+    message.textContent="Downloading game…";
+    meter.max=total;
+    meter.value=0;
+    async function load(){
+      // Count decoded bytes, since Pages can gzip the response on the wire.
+      const response=await fetch("index.wasm?GB_RELEASE");
+      if(!response.ok)throw new Error("Game download failed");
+      const bytes=new Uint8Array(total);
+      const reader=response.body.getReader();
+      let offset=0;
+      while(true){
+        const {value,done}=await reader.read();
+        if(done)break;
+        if(finished)return;
+        bytes.set(value,offset);
+        offset+=value.length;
+        watch();
+        meter.value=offset;
+        message.textContent="Downloading game · "+Math.floor(offset*100/total)+"%";
+      }
+      if(offset!==total)throw new Error("Incomplete game download");
+      clearTimeout(timer);
+      timer=setTimeout(failure,30000);
+      message.textContent="Opening the valley…";
+      const wasm=await WebAssembly.instantiate(bytes,imports);
+      if(!finished)accept(wasm.instance,wasm.module);
+    }
+    load().catch(recover);
+    return {};
+  };
+#endif
+})();
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
 function fullscreen(){
   if(document.fullscreenElement)document.exitFullscreen();

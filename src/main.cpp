@@ -63,13 +63,21 @@ static void frame() {
     ClearBackground(ink);
     game::frame(dt, in);
     EndDrawing();
+    static bool firstFrame = true;
+    if (firstFrame) {
+        EM_ASM({ Module.firstFrame(); });
+        firstFrame = false;
+    }
     audio::update(game::inBattle(), active);
 }
 int main() {
     InitWindow(W, H, "All-Rounder GB");
+    if (!IsWindowReady() || !EM_ASM_INT({ return !!Module.ctx; })) {
+        EM_ASM({ Module.graphicsError(); });
+        return 1;
+    }
     SetExitKey(KEY_NULL);
     audio::init();
     game::init();
-    EM_ASM({ document.body.classList.add("ready"); });
     emscripten_set_main_loop(frame, 0, 1);
 }

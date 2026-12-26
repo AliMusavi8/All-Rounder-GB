@@ -29,7 +29,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Package the offline game
-        run: zip -q 'dist/All-Rounder-GB.zip' 'All-Rounder GB.html'
+        run: |
+          cp 'All-Rounder GB.html' dist/play.html
+          zip -q 'dist/All-Rounder-GB.zip' 'All-Rounder GB.html'
       - name: Upload the web release
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

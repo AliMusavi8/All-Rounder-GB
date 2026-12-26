@@ -2,11 +2,12 @@
 
 ## Web release
 
-The [Pages workflow](../.github/workflows/pages.yml) publishes `dist/` and a ZIP of the offline HTML when a push to `main` changes either release or the workflow. Run `./build.sh` after changing game code or assets and commit the rebuilt web files and standalone HTML with the source. A documentation update alone leaves the live game untouched.
+The [Pages workflow](../.github/workflows/pages.yml) publishes `dist/`, a single-file fallback and a ZIP of the offline HTML when a push to `main` changes either release or the workflow. Run `./build.sh` after changing game code or assets and commit the rebuilt web files and standalone HTML with the source. A documentation update alone leaves the live game untouched.
 
-The three files under **[dist/](../dist/)** belong together. Serve them through a static host with the WebAssembly MIME type `application/wasm`. For a local hosted test, run the following from this folder and open [the local game](http://127.0.0.1:8000/).
+The three files under **[dist/](../dist/)** belong together. The build adds a version to the JavaScript and Wasm URLs to keep cached releases in sync. Serve them with the WebAssembly MIME type `application/wasm`. Copy the standalone HTML to `dist/play.html` to include the same fallback as Pages. The launcher switches to it if a download fails or stops making progress for 20 seconds. For a local hosted test, run the following from this folder and open [the local game](http://127.0.0.1:8000/).
 
 ```sh
+cp 'All-Rounder GB.html' dist/play.html
 python3 -m http.server 8000 --directory dist --bind 127.0.0.1
 ```
 
@@ -35,6 +36,7 @@ Use Node with `playwright-core` available and set `CHROME` to a Chromium executa
 
 ```sh
 node tests/release.cjs    # offline mouse, hosted touch, audio and Skardu
+node tests/startup.cjs    # interrupted downloads, fallback saves and WebGL errors
 node tests/save.cjs       # old saves, validation and replacement
 ./build.sh test
 node tests/movement.cjs   # bridge, tree depth, sprint and tap movement

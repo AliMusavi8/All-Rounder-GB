@@ -26,6 +26,8 @@ Ski the slopes of Naltar, learn to cook *balay* in Skardu, or brave the Hussaini
 
 **On a phone?** Turn it sideways and tap to walk, talk or fight. Tap **Sprint** to run.
 
+**Trouble loading?** [Launch the single-file version](https://alimusavi8.github.io/All-Rounder-GB/play.html). It uses the same browser save as the main link.
+
 Your browser saves your journey automatically. Come back on the same device and browser profile and choose **Continue**. The offline version keeps a separate save.
 
 ---

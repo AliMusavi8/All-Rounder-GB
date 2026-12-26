@@ -24,6 +24,7 @@ case "${1:-all}" in
         if [[ "${1:-all}" != local ]]; then
             mkdir -p dist
             em++ "${args[@]}" -o dist/index.html
+            python3 tools/web_release.py
         fi
         if [[ "${1:-all}" != web ]]; then
             em++ "${args[@]}" -sSINGLE_FILE=1 -o 'All-Rounder GB.html'
