@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15132b">
+<title>All-Rounder GB</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;background:#15132b;color:#ffedc0;overflow:hidden}
+body{display:grid;place-items:center;font:600 16px monospace;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{width:min(100vw,177.777778vh)!important;height:min(56.25vw,100vh)!important;display:block;outline:none;image-rendering:pixelated;touch-action:none;-webkit-tap-highlight-color:transparent}
+#status{position:absolute;text-align:center;padding:20px;line-height:2}
+.ready #status{display:none}
+#rotate{display:none}
+@media(orientation:portrait) and (pointer:coarse){
+.ready #rotate{display:block;position:absolute;top:calc(50% + 28.125vw + 18px);font-size:13px;text-align:center;color:#ffdf96}
+}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" width="512" height="288" aria-label="All-Rounder GB. Enter to start. Move with arrows or tap. Hold Shift to sprint. Press B for the GB map or Escape for the journal."></canvas>
+<div id="status" role="status">All-Rounder GB<br>Opening the valley...</div>
+<div id="rotate">Turn your phone sideways for a larger view.</div>
+<script>
+const canvas=document.getElementById("canvas");
+const statusBox=document.getElementById("status");
+var Module={canvas,onAbort:()=>{document.body.classList.remove("ready");statusBox.textContent="Unable to start. Check WebGL 2 and reload the game."}};
+canvas.addEventListener("contextmenu",e=>e.preventDefault());
+function fullscreen(){
+  if(document.fullscreenElement)document.exitFullscreen();
+  else document.body.requestFullscreen?.().catch(()=>{});
+}
+// raylib listens for touch and click. Keyboard-only starts need a user gesture too.
+document.addEventListener("keydown",e=>{
+  const audio=window.miniaudio;
+  if(!e.repeat&&audio?.devices?.some(d=>d?.webaudio?.state==="suspended"))audio.unlock();
+  if(e.code==="KeyF"&&!e.repeat&&!e.metaKey&&!e.ctrlKey)fullscreen();
+});
+// Keep a complete tap even when down and up occur between animation frames.
+canvas.addEventListener("pointerdown",e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  const b=canvas.getBoundingClientRect();
+  const x=Math.floor((e.clientX-b.left)*512/b.width), y=Math.floor((e.clientY-b.top)*288/b.height);
+  Module.tap=1+x+(y<<10);
+  if(x<42&&y<34&&Module.onTitle)fullscreen();
+});
+canvas.focus();
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>
